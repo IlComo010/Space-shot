@@ -1,0 +1,1 @@
+WIDTH, HEIGHT = 240, 320
