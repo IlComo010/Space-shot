@@ -27,6 +27,9 @@ rect_projectile = projectile.get_rect(center=(((WIDTH/2)+8),(HEIGHT/2 + (1/3)*HE
 projectile_direction = pygame.Vector2(0,0)
 projectile_speed = 900
 
+bg = pygame.image.load('assets/bgs/base_bg.png')
+bg_rect = bg.get_rect(topleft=(0,0))
+
 #rects
 
 projectiles_wall = pygame.Rect(0,0,WIDTH,1)
@@ -38,8 +41,8 @@ frames_left_to_shoot = 20
 #per animare lo shooting
 shooting =  False
 
-def follow_player(rect = pygame.Rect, player = pygame.Rect):
-    rect.center = player.canter
+def follow_player_x(rect = pygame.Rect, player = pygame.Rect):
+    rect.centerx = player.centerx
 
 
 
@@ -63,6 +66,7 @@ while running:
         shooting = True
         print('Shoot!!!')
         can_shoot = False
+        frames_left_to_shoot = 20
     
 
     # 3. UPDATE
@@ -80,12 +84,13 @@ while running:
 
     rect_player.center += player_direction * player_speed * dt
 
+    rect_player.clamp_ip(bg_rect)
+
     #===#
     #===#
     #logica x QUANDO sparare
 
     if frames_left_to_shoot == 0:
-        frames_left_to_shoot = 20
         can_shoot = True
     else:
         frames_left_to_shoot -= 1
@@ -98,17 +103,17 @@ while running:
         rect_projectile.center += projectile_direction * projectile_speed * dt
         #aggiungere una roba tipo... bo che se arriva in fondo torna sotto la navicella a center=(((WIDTH/2)+8),(HEIGHT/2 + (1/3)*HEIGHT + 5))
         if rect_projectile.colliderect(projectiles_wall):
-            rect_projectile.centerx = rect_player.centerx
+            follow_player_x(rect_projectile, rect_player)
             rect_projectile.centery = HEIGHT/2 + (1/3) * HEIGHT + 5
             shooting = False
     else:
-        rect_projectile.centerx = rect_player.centerx
+        follow_player_x(rect_projectile, rect_player)
 
     #===#
 
 
     # 4. DRAW
-    screen.fill((0, 0, 30))
+    screen.blit(bg,bg_rect)
     screen.blit(projectile, rect_projectile)
     screen.blit(player, rect_player)
 
