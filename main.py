@@ -2,6 +2,9 @@ import pygame
 import sys
 from settings import WIDTH, HEIGHT
 from projectile import Projectile
+from e_projectile import EProjectile
+from enemy import Enemy
+import random
 
 # Inizializzazione
 pygame.init()
@@ -24,6 +27,14 @@ player_speed = 100
 player_direction = pygame.Vector2(0,0)
 
 projectiles = []
+projectile_img = pygame.image.load('assets/player/projectile.png')
+
+enemies = []
+enemy_img = pygame.image.load('assets/enemies/enemy.png')
+
+e_projectiles = []
+e_projectile_img = pygame.image.load('assets/enemies/enemy_projectile.png')
+t_ricarica_e_projectile = 120 # tempo di ricarica dei nemici x sparare se sono sulla linea di tiro
 
 bg = pygame.image.load('assets/bgs/base_bg.png')
 bg_rect = bg.get_rect(topleft=(0,0))
@@ -31,6 +42,9 @@ bg_rect = bg.get_rect(topleft=(0,0))
 #rects
 
 projectiles_wall = pygame.Rect(0,0,WIDTH,1)
+nd_projectiles_wall = pygame.Rect(0,HEIGHT+16,WIDTH,1)
+
+shooting_line = pygame.Rect(0,64,WIDTH,1)
 
 #timer x shoot distance
 can_shoot = True
@@ -61,7 +75,7 @@ while running:
         print('Shoot!!!')
         can_shoot = False
         frames_left_to_shoot = 20
-        projectiles.append(Projectile(rect_player.centerx, rect_player.centery))
+        projectiles.append(Projectile(rect_player.centerx, rect_player.centery, projectile_img))
         print('creato un projectile')
     
 
@@ -94,7 +108,6 @@ while running:
     #===#
     #Logica per riposizionare il proiettile post sparo e arrivo
 
-
     if projectiles != []: 
         for shoot in projectiles:
             shoot.rect.centery += shoot.speed * shoot.direction.y * dt
@@ -106,6 +119,52 @@ while running:
 
     #===#
 
+    #===#
+    #Nemici spawn
+
+    #Idea: io conto i nemici a schermo se 2 allora un cazz e se 0 ne spawno 2
+
+    if len(enemies) <= 1:
+        enemies.append(Enemy(random.randint(16,WIDTH-16), -32, enemy_img))
+        print('enemy spawnato')
+
+    #parte per far fare al nemico bloccare quando arriva sulla linea di tiro
+
+    
+    
+    for enemy in enemies:
+        if enemy.rect.colliderect(shooting_line):
+            enemy.direction = pygame.Vector2(0,0)
+            print('ALT sulla linea di tiro')
+            enemy.t_charge -= 1
+            #i nemici iniziano a sparare ogni x volte
+            if enemy.t_charge == 0:
+                #nemico spara
+                e_projectiles.append(EProjectile(enemy.rect.centerx -8, enemy.rect.centery,e_projectile_img))
+                e_projectiles.append(EProjectile(enemy.rect.centerx + 8, enemy.rect.centery,e_projectile_img))
+                print('Proiettili spawnati')
+
+        #spostare i nemici
+            
+        enemy.rect.centery += enemy.speed * enemy.direction.y * dt
+
+    #muovere gli e_projectiles
+
+    for shoot in e_projectiles:
+        shoot.rect.centery += shoot.speed * shoot.direction.y * dt
+
+        if shoot.rect.colliderect(nd_projectiles_wall):
+            e_projectiles.remove(shoot)
+
+
+
+    #check collisioni proiettili e nemici se accade si distruggono proiettili e nemici
+    for enemy in enemies:
+        for shoot in projectiles:
+            if shoot.rect.colliderect(enemy.rect):
+                enemies.remove(enemy)
+                projectiles.remove(shoot)
+
 
     # 4. DRAW
     screen.blit(bg,bg_rect)
@@ -114,6 +173,12 @@ while running:
         screen.blit(shoot.img, shoot.rect)
     
     screen.blit(player, rect_player)
+
+    for enemy in enemies:
+        screen.blit(enemy.img, enemy.rect)
+
+    for shoot in e_projectiles:
+        screen.blit(shoot.img, shoot.rect)
 
     pygame.display.flip()
 
