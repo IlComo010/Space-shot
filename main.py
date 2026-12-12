@@ -1,6 +1,7 @@
 import pygame
 import sys
 from settings import WIDTH, HEIGHT
+from projectile import Projectile
 
 # Inizializzazione
 pygame.init()
@@ -22,10 +23,7 @@ rect_player = player.get_rect(center=((WIDTH/2),(HEIGHT/2 + (1/3)*HEIGHT)))
 player_speed = 100
 player_direction = pygame.Vector2(0,0)
 
-projectile = pygame.image.load('assets/player/projectile.png')
-rect_projectile = projectile.get_rect(center=(((WIDTH/2)+8),(HEIGHT/2 + (1/3)*HEIGHT + 5)))
-projectile_direction = pygame.Vector2(0,0)
-projectile_speed = 900
+projectiles = []
 
 bg = pygame.image.load('assets/bgs/base_bg.png')
 bg_rect = bg.get_rect(topleft=(0,0))
@@ -40,10 +38,6 @@ frames_left_to_shoot = 20
 
 #per animare lo shooting
 shooting =  False
-
-def follow_player_x(rect = pygame.Rect, player = pygame.Rect):
-    rect.centerx = player.centerx
-
 
 
 while running:
@@ -67,6 +61,8 @@ while running:
         print('Shoot!!!')
         can_shoot = False
         frames_left_to_shoot = 20
+        projectiles.append(Projectile(rect_player.centerx, rect_player.centery))
+        print('creato un projectile')
     
 
     # 3. UPDATE
@@ -98,23 +94,25 @@ while running:
     #===#
     #Logica per riposizionare il proiettile post sparo e arrivo
 
-    if shooting:
-        projectile_direction.y = -1
-        rect_projectile.center += projectile_direction * projectile_speed * dt
+
+    if projectiles != []: 
+        for shoot in projectiles:
+            shoot.rect.centery += shoot.speed * shoot.direction.y * dt
+
         #aggiungere una roba tipo... bo che se arriva in fondo torna sotto la navicella a center=(((WIDTH/2)+8),(HEIGHT/2 + (1/3)*HEIGHT + 5))
-        if rect_projectile.colliderect(projectiles_wall):
-            follow_player_x(rect_projectile, rect_player)
-            rect_projectile.centery = HEIGHT/2 + (1/3) * HEIGHT + 5
-            shooting = False
-    else:
-        follow_player_x(rect_projectile, rect_player)
+            if shoot.rect.colliderect(projectiles_wall):
+                projectiles.pop(0)
+                shooting = False
 
     #===#
 
 
     # 4. DRAW
     screen.blit(bg,bg_rect)
-    screen.blit(projectile, rect_projectile)
+
+    for shoot in projectiles:
+        screen.blit(shoot.img, shoot.rect)
+    
     screen.blit(player, rect_player)
 
     pygame.display.flip()
