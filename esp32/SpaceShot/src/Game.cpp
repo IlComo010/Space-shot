@@ -11,7 +11,13 @@ Rect makeCenteredRect(float x, float y, int width, int height) {
 }
 }
 
-Game::Game() { reset(); }
+Game::Game() {
+    projectiles_.reserve(4);
+    enemyProjectiles_.reserve(8);
+    enemies_.reserve(2);
+    hearts_.reserve(Config::InitialLives);
+    reset();
+}
 
 void Game::reset() {
     state_ = GameState::Playing;
@@ -44,23 +50,41 @@ void Game::updatePlaying(float dt, const InputState& input) {
 
     const float horizontal = (input.right ? 1.0f : 0.0f) - (input.left ? 1.0f : 0.0f);
     player_.x += horizontal * Config::PlayerSpeed * dt;
-    player_.x = std::clamp(player_.x, 0.0f, (float)(Config::ScreenWidth - player_.width));
+    player_.x = std::max(0.0f, std::min(player_.x,
+        (float)(Config::ScreenWidth - player_.width)));
 
     // Original cooldowns counted frames at 60 FPS; seconds preserve that timing at any loop rate.
     playerShotTimer_ = std::max(0.0f, playerShotTimer_ - dt);
     for (auto& shot : projectiles_) shot.rect.y += shot.speed * shot.direction.y * dt;
     projectiles_.erase(std::remove_if(projectiles_.begin(), projectiles_.end(),
-        [](const Projectile& shot) {
-            return shot.rect.y < 1.0f && shot.rect.y + shot.rect.height > 0.0f;
-        }), projectiles_.end());
+        [](const Projectile& shot) { return shot.rect.y < 1.0f; }), projectiles_.end());
 
     if (enemies_.size() <= 1) spawnEnemy();
     for (auto& enemy : enemies_) {
         const bool atShootingLine = enemy.rect.y < Config::ShootingLineY + 1.0f &&
             enemy.rect.y + enemy.rect.height > Config::ShootingLineY;
-        if (atShootingLine) {
+        bool justReachedLine = false;
+        bool positionUpdated = false;
+        if (!atShootingLine && enemy.direction.y > 0.0f) {
+            const float previousY = enemy.rect.y;
+            const float nextY = previousY + enemy.speed * enemy.direction.y * dt;
+            const float lineEntryY = Config::ShootingLineY - enemy.rect.height;
+            positionUpdated = true;
+            if (previousY <= lineEntryY && nextY > lineEntryY) {
+                // Preserve line-stop behavior even if a slow frame crosses the whole line.
+                enemy.rect.y = nextY < Config::ShootingLineY + 1.0f
+                    ? nextY : lineEntryY + 0.001f;
+                justReachedLine = true;
+            } else {
+                enemy.rect.y = nextY;
+            }
+        }
+
+        const bool nowAtShootingLine = enemy.rect.y < Config::ShootingLineY + 1.0f &&
+            enemy.rect.y + enemy.rect.height > Config::ShootingLineY;
+        if (atShootingLine || nowAtShootingLine) {
             enemy.direction = {0.0f, 0.0f};
-            enemy.chargeSeconds -= dt;
+            if (!justReachedLine) enemy.chargeSeconds -= dt;
             if (enemy.chargeSeconds <= 0.0f) {
                 for (float offset : {-8.0f, 8.0f}) {
                     EProjectile shot;
@@ -70,12 +94,15 @@ void Game::updatePlaying(float dt, const InputState& input) {
                 enemy.chargeSeconds = Config::EnemyShotCooldownSeconds;
             }
         }
-        enemy.rect.y += enemy.speed * enemy.direction.y * dt;
+        if (!positionUpdated && !atShootingLine && !nowAtShootingLine)
+            enemy.rect.y += enemy.speed * enemy.direction.y * dt;
     }
 
     for (auto& shot : enemyProjectiles_) shot.rect.y += shot.speed * shot.direction.y * dt;
     enemyProjectiles_.erase(std::remove_if(enemyProjectiles_.begin(), enemyProjectiles_.end(),
-        [](const EProjectile& shot) { return shot.rect.y >= Config::ScreenHeight + 16.0f; }), enemyProjectiles_.end());
+        [](const EProjectile& shot) {
+            return shot.rect.y + shot.rect.height > Config::ScreenHeight + 16.0f;
+        }), enemyProjectiles_.end());
     resolveCollisions();
     if (hearts_.empty()) state_ = GameState::GameOver;
 }

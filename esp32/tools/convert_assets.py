@@ -5,7 +5,7 @@ import struct
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(__file__).resolve().parents[1] / "src" / "Assets.cpp"
+OUT = Path(__file__).resolve().parents[1] / "SpaceShot" / "src" / "Assets.cpp"
 TRANSPARENT = 0xF81F
 ASSETS = {
     "background": ("assets/bgs/base_bg.png", 240, 320, False),

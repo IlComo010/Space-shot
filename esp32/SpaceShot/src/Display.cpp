@@ -11,11 +11,27 @@ void drawSprite(Adafruit_ST7789& tft, int x, int y, const uint16_t* pixels,
     for (int row = 0; row < height; ++row) {
         const int screenY = y + row;
         if (screenY < 0 || screenY >= Config::ScreenHeight) continue;
-        for (int col = 0; col < width; ++col) {
-            const int screenX = x + col;
-            if (screenX < 0 || screenX >= Config::ScreenWidth) continue;
-            const uint16_t color = pgm_read_word(&pixels[row * width + col]);
-            if (color != Config::TransparentColor) tft.writePixel(screenX, screenY, color);
+        int col = 0;
+        while (col < width) {
+            int runStart = col;
+            while (runStart < width &&
+                   (x + runStart < 0 || x + runStart >= Config::ScreenWidth ||
+                    pgm_read_word(&pixels[row * width + runStart]) == Config::TransparentColor)) {
+                ++runStart;
+            }
+            if (runStart >= width) break;
+
+            uint16_t run[32]; // All current game sprites are at most 32 pixels wide.
+            int runLength = 0;
+            col = runStart;
+            while (col < width && x + col >= 0 && x + col < Config::ScreenWidth) {
+                const uint16_t color = pgm_read_word(&pixels[row * width + col]);
+                if (color == Config::TransparentColor) break;
+                run[runLength++] = color;
+                ++col;
+            }
+            tft.setAddrWindow(x + runStart, screenY, runLength, 1);
+            tft.writePixels(run, runLength);
         }
     }
     tft.endWrite();
@@ -23,7 +39,7 @@ void drawSprite(Adafruit_ST7789& tft, int x, int y, const uint16_t* pixels,
 }
 
 Display::Display()
-    : tft_(DISPLAY_CS_PIN, DISPLAY_DC_PIN, DISPLAY_RST_PIN) {}
+    : tft_(&SPI, DISPLAY_CS_PIN, DISPLAY_DC_PIN, DISPLAY_RST_PIN) {}
 
 bool Display::begin() {
     if (DISPLAY_SCK_PIN < 0 || DISPLAY_MOSI_PIN < 0 || DISPLAY_CS_PIN < 0 ||

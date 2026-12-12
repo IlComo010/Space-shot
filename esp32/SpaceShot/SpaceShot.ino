@@ -1,9 +1,10 @@
 #include <Arduino.h>
 #include <esp_system.h>
-#include "BoardConfig.h"
-#include "Display.h"
-#include "Game.h"
-#include "Input.h"
+#include <cstdlib>
+#include "src/BoardConfig.h"
+#include "src/Display.h"
+#include "src/Game.h"
+#include "src/Input.h"
 
 namespace {
 Game game;
@@ -22,9 +23,8 @@ void setup() {
 
 void loop() {
     const uint32_t now = micros();
-    float dt = (now - previousMicros) / 1000000.0f;
+    const float dt = (now - previousMicros) / 1000000.0f;
     previousMicros = now;
-    if (dt < 0.0f) dt = 0.0f;
 
     game.update(dt, input.read());
     display.render(game);

@@ -9,10 +9,13 @@ struct Vector2 {
 };
 
 struct Rect {
-    float x = 0.0f;
-    float y = 0.0f;
-    int width = 0;
-    int height = 0;
+    float x;
+    float y;
+    int width;
+    int height;
+
+    Rect() : x(0.0f), y(0.0f), width(0), height(0) {}
+    Rect(float left, float top, int w, int h) : x(left), y(top), width(w), height(h) {}
 
     float centerX() const { return x + width / 2.0f; }
     float centerY() const { return y + height / 2.0f; }

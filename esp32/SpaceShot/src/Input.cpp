@@ -1,6 +1,6 @@
 #include "Input.h"
-#include "BoardConfig.h"
 #include <Arduino.h>
+#include "BoardConfig.h"
 
 namespace {
 bool configuredPin(int pin) { return pin >= 0; }
